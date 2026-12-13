@@ -1,0 +1,18 @@
+# Compiled class file
+*.class
+
+#Logback
+**/logs/
+
+# Package Files #
+*.jar
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+#IDEs
+.idea
+*.iml
+
+#mac OS
+.DS_Store
