@@ -28,8 +28,9 @@ jobs:
           cache: maven
           cache-dependency-path: java-assignment/pom.xml
 
+      # Docker 29+ rejects the default API version used by this Testcontainers release
       - name: Build and test
-        run: ./mvnw verify
+        run: ./mvnw verify -Dapi.version=1.44
 
       - name: Upload test reports
         if: failure()
