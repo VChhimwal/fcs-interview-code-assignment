@@ -39,6 +39,24 @@ Execute the Maven build on the root of the project:
 ./mvnw package
 ```
 
+**Docker 29 or newer:** add `-Dapi.version=1.44` to the Maven commands in this file, for example `./mvnw package -Dapi.version=1.44`. Docker 29 no longer accepts the older API version that Testcontainers asks for by default.
+
+## Testing
+
+Docker must be running, as the tests start their own PostgreSQL. To run all tests and check the coverage:
+
+```sh
+./mvnw verify
+```
+
+| Type | What it covers | Example |
+|---|---|---|
+| Unit tests (JUnit, Mockito) | Business rules, without a database | `ReplaceWarehouseUseCaseTest` |
+| `@QuarkusTest` | Endpoints and queries with a real database, the legacy system is mocked | `WarehouseEndpointTest` |
+| `@QuarkusIntegrationTest` | The packaged application | `WarehouseEndpointIT` |
+
+The build fails if the line coverage (JaCoCo) is below 80%, without counting the generated API code. The report is in `target/site/jacoco/index.html`. GitHub Actions runs the same command for every pull request and every push to `main`.
+
 ## Running the demo
 
 ### Live coding with Quarkus
@@ -90,6 +108,12 @@ Navigate to:
 <http://localhost:8080/index.html>
 
 Have fun, and join the team of contributors!
+
+## Possible next steps
+
+- Build and publish a Docker image after each merge to `main` (continuous delivery).
+- Add GitHub Copilot reviews to the pull requests, next to the CI checks.
+- Add a health check endpoint with `quarkus-smallrye-health`.
 
 ## Troubleshooting
 
