@@ -25,6 +25,7 @@ Make sure that `JAVA_HOME` environment variables has been set, and that a JDK 17
 ## Considerations and assumptions
 
 1. **Store deletions are not sent to the legacy system.** `LegacyStoreManagerGateway` only supports create and update, so I would first confirm the expected behaviour with the owners of that system. If needed, a `StoreDeletedEvent` handled in `LegacyStoreSynchronizer` would fit the current design.
+2. **Mapping between the API and the domain.** `WarehouseMapper` only covers a few fields, so I have mapped the fields manually. For larger domains, I would consider a library such as MapStruct.
 
 ## Building the demo
 

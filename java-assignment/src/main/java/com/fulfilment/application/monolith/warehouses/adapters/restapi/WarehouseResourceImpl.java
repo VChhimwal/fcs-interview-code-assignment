@@ -1,8 +1,11 @@
 package com.fulfilment.application.monolith.warehouses.adapters.restapi;
 
-import com.fulfilment.application.monolith.warehouses.adapters.database.WarehouseRepository;
+import com.fulfilment.application.monolith.warehouses.domain.exceptions.WarehouseValidationException;
+import com.fulfilment.application.monolith.warehouses.domain.ports.CreateWarehouseOperation;
+import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import com.warehouse.api.WarehouseResource;
 import com.warehouse.api.beans.Warehouse;
+import io.vertx.core.http.HttpServerResponse;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.NotNull;
@@ -11,17 +14,26 @@ import java.util.List;
 @RequestScoped
 public class WarehouseResourceImpl implements WarehouseResource {
 
-  @Inject private WarehouseRepository warehouseRepository;
+  @Inject WarehouseStore warehouseStore;
+
+  @Inject CreateWarehouseOperation createWarehouseOperation;
+
+  @Inject HttpServerResponse httpResponse;
 
   @Override
   public List<Warehouse> listAllWarehousesUnits() {
-    return warehouseRepository.getAll().stream().map(this::toWarehouseResponse).toList();
+    return warehouseStore.getAllActive().stream().map(WarehouseMapper::toResponse).toList();
   }
 
   @Override
   public Warehouse createANewWarehouseUnit(@NotNull Warehouse data) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'createANewWarehouseUnit'");
+    if (data == null) {
+      throw new WarehouseValidationException("Request body is required.");
+    }
+    var warehouse = WarehouseMapper.toDomain(data);
+    createWarehouseOperation.create(warehouse);
+    httpResponse.setStatusCode(201);
+    return WarehouseMapper.toResponse(warehouse);
   }
 
   @Override
@@ -42,16 +54,5 @@ public class WarehouseResourceImpl implements WarehouseResource {
     // TODO Auto-generated method stub
     throw new UnsupportedOperationException(
         "Unimplemented method 'replaceTheCurrentActiveWarehouse'");
-  }
-
-  private Warehouse toWarehouseResponse(
-      com.fulfilment.application.monolith.warehouses.domain.models.Warehouse warehouse) {
-    var response = new Warehouse();
-    response.setBusinessUnitCode(warehouse.businessUnitCode);
-    response.setLocation(warehouse.location);
-    response.setCapacity(warehouse.capacity);
-    response.setStock(warehouse.stock);
-
-    return response;
   }
 }
