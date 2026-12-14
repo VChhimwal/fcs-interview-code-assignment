@@ -50,7 +50,7 @@ public class StoreEndpointTest {
         .when()
         .post(PATH)
         .then()
-        .statusCode(500);
+        .statusCode(409);
 
     verify(legacyStoreManagerGateway, never()).createStoreOnLegacySystem(any());
   }
@@ -94,7 +94,7 @@ public class StoreEndpointTest {
         .when()
         .put(PATH + "/" + id)
         .then()
-        .statusCode(500);
+        .statusCode(409);
 
     verify(legacyStoreManagerGateway, never()).updateStoreOnLegacySystem(any());
   }
