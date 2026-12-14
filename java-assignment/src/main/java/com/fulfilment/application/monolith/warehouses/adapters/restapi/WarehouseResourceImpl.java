@@ -4,6 +4,7 @@ import com.fulfilment.application.monolith.warehouses.domain.exceptions.Warehous
 import com.fulfilment.application.monolith.warehouses.domain.exceptions.WarehouseValidationException;
 import com.fulfilment.application.monolith.warehouses.domain.ports.ArchiveWarehouseOperation;
 import com.fulfilment.application.monolith.warehouses.domain.ports.CreateWarehouseOperation;
+import com.fulfilment.application.monolith.warehouses.domain.ports.ReplaceWarehouseOperation;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import com.warehouse.api.WarehouseResource;
 import com.warehouse.api.beans.Warehouse;
@@ -23,6 +24,8 @@ public class WarehouseResourceImpl implements WarehouseResource {
 
   @Inject ArchiveWarehouseOperation archiveWarehouseOperation;
 
+  @Inject ReplaceWarehouseOperation replaceWarehouseOperation;
+
   @Inject HttpServerResponse httpResponse;
 
   @Override
@@ -32,9 +35,7 @@ public class WarehouseResourceImpl implements WarehouseResource {
 
   @Override
   public Warehouse createANewWarehouseUnit(@NotNull Warehouse data) {
-    if (data == null) {
-      throw new WarehouseValidationException("Request body is required.");
-    }
+    validateBody(data);
     var warehouse = WarehouseMapper.toDomain(data);
     createWarehouseOperation.create(warehouse);
     httpResponse.setStatusCode(201);
@@ -54,9 +55,17 @@ public class WarehouseResourceImpl implements WarehouseResource {
   @Override
   public Warehouse replaceTheCurrentActiveWarehouse(
       String businessUnitCode, @NotNull Warehouse data) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException(
-        "Unimplemented method 'replaceTheCurrentActiveWarehouse'");
+    validateBody(data);
+    var warehouse = WarehouseMapper.toDomain(data);
+    warehouse.businessUnitCode = businessUnitCode;
+    replaceWarehouseOperation.replace(warehouse);
+    return WarehouseMapper.toResponse(warehouse);
+  }
+
+  private void validateBody(Warehouse data) {
+    if (data == null) {
+      throw new WarehouseValidationException("Request body is required.");
+    }
   }
 
   private com.fulfilment.application.monolith.warehouses.domain.models.Warehouse

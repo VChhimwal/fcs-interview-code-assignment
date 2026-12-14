@@ -53,4 +53,9 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
         .firstResultOptional()
         .map(DbWarehouse::toWarehouse);
   }
+
+  @Override
+  public boolean isBusinessUnitCodeUsed(String buCode) {
+    return count("businessUnitCode", buCode) > 0;
+  }
 }
