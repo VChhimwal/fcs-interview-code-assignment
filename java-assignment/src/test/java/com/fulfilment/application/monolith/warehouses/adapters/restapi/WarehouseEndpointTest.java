@@ -6,6 +6,7 @@ import static org.hamcrest.CoreMatchers.hasItems;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.fulfilment.application.monolith.warehouses.adapters.database.DbWarehouse;
 import com.fulfilment.application.monolith.warehouses.adapters.database.WarehouseRepository;
@@ -75,6 +76,53 @@ public class WarehouseEndpointTest {
   @Test
   public void testCreateWarehouseWithoutBodyShouldBeRejected() {
     given().contentType(ContentType.JSON).when().post(PATH).then().statusCode(400);
+  }
+
+  @Test
+  public void testGetWarehouseShouldReturnWarehouse() {
+    given()
+        .when()
+        .get(PATH + "/2")
+        .then()
+        .statusCode(200)
+        .body("id", is("2"), "businessUnitCode", is("MWH.012"), "location", is("AMSTERDAM-001"));
+  }
+
+  @Test
+  public void testGetUnknownWarehouseShouldReturnNotFound() {
+    given().when().get(PATH + "/9999").then().statusCode(404);
+    given().when().get(PATH + "/abc").then().statusCode(404);
+  }
+
+  @Test
+  public void testArchiveWarehouseShouldKeepItAsHistoryOnly() {
+    String id = create("MWH.203", "VETSBY-001", 90, 10).statusCode(201).extract().path("id");
+
+    given().when().delete(PATH + "/" + id).then().statusCode(204);
+
+    given().when().get(PATH + "/" + id).then().statusCode(404);
+    given().when().get(PATH).then().body("businessUnitCode", not(hasItem("MWH.203")));
+    assertNotNull(warehouseRepository.findById(Long.valueOf(id)).archivedAt);
+  }
+
+  @Test
+  public void testArchiveWarehouseShouldFreeItsLocation() {
+    // VETSBY-001 allows 1 warehouse
+    String id = create("MWH.204", "VETSBY-001", 90, 10).statusCode(201).extract().path("id");
+    create("MWH.205", "VETSBY-001", 90, 10).statusCode(400);
+
+    given().when().delete(PATH + "/" + id).then().statusCode(204);
+
+    create("MWH.205", "VETSBY-001", 90, 10).statusCode(201);
+  }
+
+  @Test
+  public void testArchiveUnknownOrArchivedWarehouseShouldReturnNotFound() {
+    String id = create("MWH.206", "VETSBY-001", 90, 10).statusCode(201).extract().path("id");
+    given().when().delete(PATH + "/" + id).then().statusCode(204);
+
+    given().when().delete(PATH + "/" + id).then().statusCode(404);
+    given().when().delete(PATH + "/9999").then().statusCode(404);
   }
 
   private ValidatableResponse create(String code, String location, int capacity, int stock) {
