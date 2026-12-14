@@ -17,4 +17,6 @@ public interface WarehouseStore {
   void update(Warehouse warehouse);
 
   Optional<Warehouse> findActiveByBusinessUnitCode(String buCode);
+
+  boolean isBusinessUnitCodeUsed(String buCode);
 }

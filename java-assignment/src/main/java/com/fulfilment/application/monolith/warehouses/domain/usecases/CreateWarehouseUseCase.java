@@ -28,16 +28,10 @@ public class CreateWarehouseUseCase implements CreateWarehouseOperation {
   @Override
   @Transactional
   public void create(Warehouse warehouse) {
-    validateInput(warehouse);
+    WarehouseRules.validateInput(warehouse);
     validateCodeIsAvailable(warehouse.businessUnitCode);
 
-    Location location =
-        locationResolver
-            .resolveByIdentifier(warehouse.location)
-            .orElseThrow(
-                () ->
-                    new WarehouseValidationException(
-                        "Location " + warehouse.location + " does not exist."));
+    Location location = WarehouseRules.resolveLocation(warehouse, locationResolver);
     validateLocationLimits(warehouse, location);
 
     // the lookup ignores case, so store the official identifier instead of the user's input
@@ -48,25 +42,10 @@ public class CreateWarehouseUseCase implements CreateWarehouseOperation {
     LOGGER.infof("Created warehouse %s in %s", warehouse.businessUnitCode, warehouse.location);
   }
 
-  private void validateInput(Warehouse warehouse) {
-    if (warehouse.businessUnitCode == null || warehouse.businessUnitCode.isBlank()) {
-      throw new WarehouseValidationException("Business unit code is required.");
-    }
-    if (warehouse.capacity == null || warehouse.capacity <= 0) {
-      throw new WarehouseValidationException("Capacity must be greater than 0.");
-    }
-    if (warehouse.stock == null || warehouse.stock < 0) {
-      throw new WarehouseValidationException("Stock must be 0 or more.");
-    }
-    if (warehouse.stock > warehouse.capacity) {
-      throw new WarehouseValidationException("Stock does not fit in the warehouse capacity.");
-    }
-  }
-
   private void validateCodeIsAvailable(String businessUnitCode) {
-    if (warehouseStore.findActiveByBusinessUnitCode(businessUnitCode).isPresent()) {
+    if (warehouseStore.isBusinessUnitCodeUsed(businessUnitCode)) {
       throw new WarehouseValidationException(
-          "An active warehouse with business unit code " + businessUnitCode + " already exists.");
+          "Business unit code " + businessUnitCode + " is already used.");
     }
   }
 
@@ -79,10 +58,6 @@ public class CreateWarehouseUseCase implements CreateWarehouseOperation {
           "Location " + location.identification + " has reached its maximum number of warehouses.");
     }
 
-    int usedCapacity = activeWarehouses.stream().mapToInt(active -> active.capacity).sum();
-    if (warehouse.capacity > location.maxCapacity - usedCapacity) {
-      throw new WarehouseValidationException(
-          "Capacity exceeds what is left in location " + location.identification + ".");
-    }
+    WarehouseRules.validateCapacityFitsLocation(warehouse, location, activeWarehouses);
   }
 }

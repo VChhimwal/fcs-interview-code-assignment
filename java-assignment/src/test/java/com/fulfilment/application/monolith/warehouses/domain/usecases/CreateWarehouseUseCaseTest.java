@@ -95,13 +95,12 @@ public class CreateWarehouseUseCaseTest {
   }
 
   @Test
-  public void testCreateShouldRejectCodeOfActiveWarehouse() {
-    when(warehouseStore.findActiveByBusinessUnitCode(CODE))
-        .thenReturn(Optional.of(warehouse(CODE, LOCATION, 10, 0)));
+  public void testCreateShouldRejectUsedBusinessUnitCode() {
+    when(warehouseStore.isBusinessUnitCodeUsed(CODE)).thenReturn(true);
 
     assertRejected(
         warehouse(CODE, LOCATION, 40, 10),
-        "An active warehouse with business unit code " + CODE + " already exists.");
+        "Business unit code " + CODE + " is already used.");
   }
 
   @Test

@@ -26,6 +26,10 @@ Make sure that `JAVA_HOME` environment variables has been set, and that a JDK 17
 
 1. **Store deletions are not sent to the legacy system.** `LegacyStoreManagerGateway` only supports create and update, so I would first confirm the expected behaviour with the owners of that system. If needed, a `StoreDeletedEvent` handled in `LegacyStoreSynchronizer` would fit the current design.
 2. **Mapping between the API and the domain.** `WarehouseMapper` only covers a few fields, so I have mapped the fields manually. For larger domains, I would consider a library such as MapStruct.
+3. **Only a replacement can reuse a business unit code.** The [briefing](../case-study/BRIEFING.md) uses the code to track the history of a business unit, so creating a warehouse with the code of an archived one is rejected. If reopening an archived business unit is needed, I would make it an explicit operation, so that unrelated histories are not mixed by accident.
+4. **A replacement must stay in the same location.** The [briefing](../case-study/BRIEFING.md) describes "replace" as a new warehouse "in the same area", which keeps the history of that area consistent. Moving to another location means creating a warehouse with a new business unit code.
+5. **A failed call to the legacy system is not retried.** For now, I have kept it simple: `LegacyStoreSynchronizer` listens for store events and calls the legacy system once the store is saved. If that call fails, the legacy system misses the change. Depending on how critical and failure-prone this call is, I would consider storing the events and retrying them (outbox pattern).
+6. **Warehouse limits are not protected against simultaneous requests.** Two requests at the same moment could both pass the checks and together exceed the limits of a location. In production, I would consider a locking mechanism when creating or replacing warehouses.
 
 ## Building the demo
 
