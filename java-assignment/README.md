@@ -22,6 +22,10 @@ In addition, you will need either a PostgreSQL database, or Docker to run one.
 
 Make sure that `JAVA_HOME` environment variables has been set, and that a JDK 17+ `java` command is on the path.
 
+## Considerations and assumptions
+
+1. **Store deletions are not sent to the legacy system.** `LegacyStoreManagerGateway` only supports create and update, so I would first confirm the expected behaviour with the owners of that system. If needed, a `StoreDeletedEvent` handled in `LegacyStoreSynchronizer` would fit the current design.
+
 ## Building the demo
 
 Execute the Maven build on the root of the project:
