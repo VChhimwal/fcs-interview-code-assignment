@@ -1,5 +1,6 @@
 package com.fulfilment.application.monolith.warehouses.adapters.database;
 
+import com.fulfilment.application.monolith.warehouses.domain.exceptions.WarehouseNotFoundException;
 import com.fulfilment.application.monolith.warehouses.domain.models.Warehouse;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
@@ -23,6 +24,13 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
   }
 
   @Override
+  public Optional<Warehouse> findActiveById(Long id) {
+    return find("id = ?1 and archivedAt is null", id)
+        .firstResultOptional()
+        .map(DbWarehouse::toWarehouse);
+  }
+
+  @Override
   public void create(Warehouse warehouse) {
     DbWarehouse dbWarehouse = DbWarehouse.fromWarehouse(warehouse);
     persist(dbWarehouse);
@@ -31,14 +39,12 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
 
   @Override
   public void update(Warehouse warehouse) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'replace'");
-  }
-
-  @Override
-  public void remove(Warehouse warehouse) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'remove'");
+    findByIdOptional(warehouse.id)
+        .orElseThrow(
+            () ->
+                new WarehouseNotFoundException(
+                    "Warehouse with id " + warehouse.id + " does not exist."))
+        .copyFrom(warehouse);
   }
 
   @Override

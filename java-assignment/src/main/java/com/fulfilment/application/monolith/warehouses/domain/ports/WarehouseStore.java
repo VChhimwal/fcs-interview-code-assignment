@@ -10,11 +10,11 @@ public interface WarehouseStore {
 
   List<Warehouse> findActiveByLocation(String location);
 
+  Optional<Warehouse> findActiveById(Long id);
+
   void create(Warehouse warehouse);
 
   void update(Warehouse warehouse);
-
-  void remove(Warehouse warehouse);
 
   Optional<Warehouse> findActiveByBusinessUnitCode(String buCode);
 }

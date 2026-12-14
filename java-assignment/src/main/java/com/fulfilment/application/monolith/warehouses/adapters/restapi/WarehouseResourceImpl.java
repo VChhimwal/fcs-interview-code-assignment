@@ -1,6 +1,8 @@
 package com.fulfilment.application.monolith.warehouses.adapters.restapi;
 
+import com.fulfilment.application.monolith.warehouses.domain.exceptions.WarehouseNotFoundException;
 import com.fulfilment.application.monolith.warehouses.domain.exceptions.WarehouseValidationException;
+import com.fulfilment.application.monolith.warehouses.domain.ports.ArchiveWarehouseOperation;
 import com.fulfilment.application.monolith.warehouses.domain.ports.CreateWarehouseOperation;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import com.warehouse.api.WarehouseResource;
@@ -10,6 +12,7 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import java.util.Optional;
 
 @RequestScoped
 public class WarehouseResourceImpl implements WarehouseResource {
@@ -17,6 +20,8 @@ public class WarehouseResourceImpl implements WarehouseResource {
   @Inject WarehouseStore warehouseStore;
 
   @Inject CreateWarehouseOperation createWarehouseOperation;
+
+  @Inject ArchiveWarehouseOperation archiveWarehouseOperation;
 
   @Inject HttpServerResponse httpResponse;
 
@@ -38,14 +43,12 @@ public class WarehouseResourceImpl implements WarehouseResource {
 
   @Override
   public Warehouse getAWarehouseUnitByID(String id) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'getAWarehouseUnitByID'");
+    return WarehouseMapper.toResponse(findActiveWarehouse(id));
   }
 
   @Override
   public void archiveAWarehouseUnitByID(String id) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'archiveAWarehouseUnitByID'");
+    archiveWarehouseOperation.archive(findActiveWarehouse(id));
   }
 
   @Override
@@ -54,5 +57,21 @@ public class WarehouseResourceImpl implements WarehouseResource {
     // TODO Auto-generated method stub
     throw new UnsupportedOperationException(
         "Unimplemented method 'replaceTheCurrentActiveWarehouse'");
+  }
+
+  private com.fulfilment.application.monolith.warehouses.domain.models.Warehouse
+      findActiveWarehouse(String id) {
+    return parseId(id)
+        .flatMap(warehouseStore::findActiveById)
+        .orElseThrow(
+            () -> new WarehouseNotFoundException("Warehouse with id " + id + " does not exist."));
+  }
+
+  private Optional<Long> parseId(String id) {
+    try {
+      return Optional.of(Long.valueOf(id));
+    } catch (NumberFormatException e) {
+      return Optional.empty();
+    }
   }
 }
