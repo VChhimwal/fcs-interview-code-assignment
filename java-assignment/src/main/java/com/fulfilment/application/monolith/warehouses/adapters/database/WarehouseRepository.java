@@ -5,19 +5,28 @@ import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStor
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
+import java.util.Optional;
 
 @ApplicationScoped
 public class WarehouseRepository implements WarehouseStore, PanacheRepository<DbWarehouse> {
 
   @Override
-  public List<Warehouse> getAll() {
-    return this.listAll().stream().map(DbWarehouse::toWarehouse).toList();
+  public List<Warehouse> getAllActive() {
+    return list("archivedAt is null").stream().map(DbWarehouse::toWarehouse).toList();
+  }
+
+  @Override
+  public List<Warehouse> findActiveByLocation(String location) {
+    return list("location = ?1 and archivedAt is null", location).stream()
+        .map(DbWarehouse::toWarehouse)
+        .toList();
   }
 
   @Override
   public void create(Warehouse warehouse) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'create'");
+    DbWarehouse dbWarehouse = DbWarehouse.fromWarehouse(warehouse);
+    persist(dbWarehouse);
+    warehouse.id = dbWarehouse.id;
   }
 
   @Override
@@ -33,8 +42,9 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
   }
 
   @Override
-  public Warehouse findByBusinessUnitCode(String buCode) {
-    // TODO Auto-generated method stub
-    throw new UnsupportedOperationException("Unimplemented method 'findById'");
+  public Optional<Warehouse> findActiveByBusinessUnitCode(String buCode) {
+    return find("businessUnitCode = ?1 and archivedAt is null", buCode)
+        .firstResultOptional()
+        .map(DbWarehouse::toWarehouse);
   }
 }
